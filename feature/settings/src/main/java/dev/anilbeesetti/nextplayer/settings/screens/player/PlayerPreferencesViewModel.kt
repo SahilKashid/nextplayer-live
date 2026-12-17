@@ -55,10 +55,10 @@ class PlayerPreferencesViewModel(
             is PlayerPreferencesUiEvent.ToggleAutoPip -> toggleAutoPip()
 
             is PlayerPreferencesUiEvent.ToggleAutoBackgroundPlay -> toggleAutoBackgroundPlay()
-
             is PlayerPreferencesUiEvent.ToggleRememberBrightnessLevel ->
                 toggleRememberBrightnessLevel()
 
+            is PlayerPreferencesUiEvent.ToggleRememberZoomLevel -> toggleRememberZoomLevel()
             is PlayerPreferencesUiEvent.ToggleRememberSelections -> toggleRememberSelections()
 
             is PlayerPreferencesUiEvent.UpdatePreferredPlayerOrientation ->
@@ -135,6 +135,14 @@ class PlayerPreferencesViewModel(
         }
     }
 
+    private fun toggleRememberZoomLevel() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(rememberPlayerZoom = !it.rememberPlayerZoom)
+            }
+        }
+    }
+
     private fun toggleRememberSelections() {
         viewModelScope.launch {
             preferencesRepository.updatePlayerPreferences {
@@ -206,6 +214,7 @@ sealed interface PlayerPreferencesUiEvent {
     data object ToggleAutoPip : PlayerPreferencesUiEvent
     data object ToggleAutoBackgroundPlay : PlayerPreferencesUiEvent
     data object ToggleRememberBrightnessLevel : PlayerPreferencesUiEvent
+    data object ToggleRememberZoomLevel : PlayerPreferencesUiEvent
     data object ToggleRememberSelections : PlayerPreferencesUiEvent
     data class UpdatePreferredPlayerOrientation(val value: ScreenOrientation) :
         PlayerPreferencesUiEvent

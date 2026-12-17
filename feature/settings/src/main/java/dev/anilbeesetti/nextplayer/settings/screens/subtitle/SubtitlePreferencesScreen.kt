@@ -239,6 +239,20 @@ private fun SubtitlePreferencesScreenContent(
                     isLastItem = true,
                 )
             }
+            ListSectionTitle(text = stringResource(id = R.string.live_subtitles))
+            Column(
+                verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+            ) {
+                PreferenceSwitch(
+                    title = stringResource(id = R.string.subtitle_overlay_with_live_panel),
+                    description = stringResource(id = R.string.subtitle_overlay_with_live_panel_desc),
+                    icon = NextIcons.Caption,
+                    isChecked = state.preferences.showOnVideoSubtitles,
+                    onClick = { onAction(SubtitlePreferencesUiEvent.ToggleShowOnVideoSubtitles) },
+                    isFirstItem = true,
+                    isLastItem = true,
+                )
+            }
         }
 
         state.showDialog?.let { showDialog ->

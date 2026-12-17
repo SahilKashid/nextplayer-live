@@ -8,25 +8,45 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import dev.anilbeesetti.nextplayer.core.common.extensions.convertToUTF8
+import dev.anilbeesetti.nextplayer.core.common.extensions.extractSubtitleLanguageFromFilename
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromUri
 import java.nio.charset.Charset
 
-fun Uri.getSubtitleMime(): String = when {
-    path?.endsWith(suffix = ".ssa") == true || path?.endsWith(suffix = ".ass") == true -> {
-        MimeTypes.TEXT_SSA
-    }
+fun Uri.getSubtitleMime(): String {
+    val name = sequenceOf(
+        lastPathSegment,
+        path,
+    )
+        .filterNotNull()
+        .flatMap { segment ->
+            // Handle both "movie.vtt" and encoded "primary:Download/movie.vtt"
+            sequenceOf(
+                segment,
+                segment.substringAfterLast('/'),
+                segment.substringAfterLast(':'),
+            )
+        }
+        .map { it.lowercase() }
+        .firstOrNull { candidate ->
+            candidate.endsWith(".ssa") ||
+                candidate.endsWith(".ass") ||
+                candidate.endsWith(".vtt") ||
+                candidate.endsWith(".ttml") ||
+                candidate.endsWith(".xml") ||
+                candidate.endsWith(".dfxp") ||
+                candidate.endsWith(".srt")
+        }
+        .orEmpty()
 
-    path?.endsWith(suffix = ".vtt") == true -> {
-        MimeTypes.TEXT_VTT
-    }
+    return when {
+        name.endsWith(".ssa") || name.endsWith(".ass") -> MimeTypes.TEXT_SSA
 
-    path?.endsWith(suffix = ".ttml") == true || path?.endsWith(suffix = ".xml") == true ||
-        path?.endsWith(suffix = ".dfxp") == true -> {
-        MimeTypes.APPLICATION_TTML
-    }
+        name.endsWith(".vtt") -> MimeTypes.TEXT_VTT
 
-    else -> {
-        MimeTypes.APPLICATION_SUBRIP
+        name.endsWith(".ttml") || name.endsWith(".xml") || name.endsWith(".dfxp") ->
+            MimeTypes.APPLICATION_TTML
+
+        else -> MimeTypes.APPLICATION_SUBRIP
     }
 }
 
@@ -51,6 +71,7 @@ suspend fun Context.uriToSubtitleConfiguration(
     }
     val subtitleLabel = label ?: filename ?: getFilenameFromUri(uri)
     val mimeType = (filename?.let(Uri::parse) ?: uri).getSubtitleMime()
+    val language = extractSubtitleLanguageFromFilename(subtitleLabel)
     val utf8ConvertedUri = if (useMediaSourceForNetwork && uri.scheme in listOf(
             "http",
             "https",
@@ -67,6 +88,7 @@ suspend fun Context.uriToSubtitleConfiguration(
         setId(uri.toString())
         setMimeType(mimeType)
         setLabel(subtitleLabel)
+        if (language != null) setLanguage(language)
         if (isSelected) setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
     }.build()
 }

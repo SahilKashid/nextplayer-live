@@ -54,6 +54,8 @@ import dev.anilbeesetti.nextplayer.core.ui.components.requestFocusUntilLanded
 import dev.anilbeesetti.nextplayer.core.ui.components.tvFocusRing
 import dev.anilbeesetti.nextplayer.core.ui.designsystem.NextIcons
 import dev.anilbeesetti.nextplayer.feature.player.ui.controls.PlayerTopAction
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.liveSubtitlesContentDescription
+import dev.anilbeesetti.nextplayer.feature.player.ui.controls.playerTopActions
 
 @Composable
 fun BoxScope.MoreOptionsView(
@@ -69,6 +71,10 @@ fun BoxScope.MoreOptionsView(
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
+    showLiveSubtitlesToggle: Boolean = false,
+    isLiveSubtitlesVisible: Boolean = false,
+    isLiveSubtitlesOnLeft: Boolean = false,
+    onLiveSubtitlesClick: () -> Unit = {},
 ) {
     val buttonsFocusRequester = remember { FocusRequester() }
     val infoFocusRequester = remember { FocusRequester() }
@@ -134,6 +140,10 @@ fun BoxScope.MoreOptionsView(
                         hdrEnabled = hdrEnabled,
                         hdrSwitchInProgress = hdrSwitchInProgress,
                         onHdrEnabledChange = onHdrEnabledChange,
+                        showLiveSubtitlesToggle = showLiveSubtitlesToggle,
+                        isLiveSubtitlesVisible = isLiveSubtitlesVisible,
+                        isLiveSubtitlesOnLeft = isLiveSubtitlesOnLeft,
+                        onLiveSubtitlesClick = onLiveSubtitlesClick,
                     )
                 }
             }
@@ -152,8 +162,18 @@ private fun MoreOptionsButtons(
     hdrEnabled: Boolean,
     hdrSwitchInProgress: Boolean,
     onHdrEnabledChange: ((Boolean) -> Unit)?,
+    showLiveSubtitlesToggle: Boolean,
+    isLiveSubtitlesVisible: Boolean,
+    isLiveSubtitlesOnLeft: Boolean,
+    onLiveSubtitlesClick: () -> Unit,
 ) {
-    val trackOptions = PlayerTopAction.entries.drop(inlineActionCount)
+    val trackOptions = playerTopActions(showLiveSubtitlesToggle).drop(inlineActionCount)
+    val liveSubtitlesLabel = stringResource(
+        liveSubtitlesContentDescription(
+            isLiveSubtitlesVisible,
+            isLiveSubtitlesOnLeft,
+        ),
+    )
     val minColumnWidth = 72.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
     val columnGap = 8.dp
     BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -173,10 +193,19 @@ private fun MoreOptionsButtons(
                 items = trackOptions,
                 key = { it.labelRes },
             ) { option ->
+                val overlay = option.overlay
                 MoreOptionButton(
-                    label = stringResource(option.labelRes),
+                    label = if (option == PlayerTopAction.LIVE_SUBTITLES) {
+                        liveSubtitlesLabel
+                    } else {
+                        stringResource(option.labelRes)
+                    },
                     painter = painterResource(option.iconRes),
-                    onClick = { onOptionClick(option.overlay) },
+                    onClick = if (overlay == null) {
+                        onLiveSubtitlesClick
+                    } else {
+                        { onOptionClick(overlay) }
+                    },
                 )
             }
             item(key = R.string.share) {

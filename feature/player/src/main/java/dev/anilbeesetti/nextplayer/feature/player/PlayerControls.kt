@@ -50,6 +50,11 @@ fun PlayerControls(
     onPlayInBackgroundClick: () -> Unit,
     onToggleTimeDisplay: () -> Unit,
     onPictureInPictureClick: () -> Unit,
+    onLiveSubtitlesClick: () -> Unit = {},
+    isLiveSubtitlesVisible: Boolean = false,
+    isLiveSubtitlesOnLeft: Boolean = false,
+    showLiveSubtitlesToggle: Boolean = false,
+    onBeforeRotate: () -> Unit = {},
     modifier: Modifier = Modifier,
     middleControlsModifier: Modifier = Modifier,
     dynamicRangeLabelRes: Int? = null,
@@ -74,6 +79,10 @@ fun PlayerControls(
                     onSubtitleClick = { onShowOverlay(OverlayView.SUBTITLE_SELECTOR) },
                     onPlaylistClick = { onShowOverlay(OverlayView.PLAYLIST) },
                     onMoreClick = { onShowOverlay(OverlayView.MORE_OPTIONS) },
+                    onLiveSubtitlesClick = onLiveSubtitlesClick,
+                    isLiveSubtitlesVisible = isLiveSubtitlesVisible,
+                    isLiveSubtitlesOnLeft = isLiveSubtitlesOnLeft,
+                    showLiveSubtitlesToggle = showLiveSubtitlesToggle,
                     onBackClick = onBackClick,
                 )
             }
@@ -114,6 +123,7 @@ fun PlayerControls(
                         onShowOverlay(OverlayView.VIDEO_CONTENT_SCALE)
                     },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    onBeforeRotate = onBeforeRotate,
                 )
             }
         }

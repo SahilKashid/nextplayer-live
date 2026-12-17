@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -62,6 +64,10 @@ fun ControlsTopView(
     onSubtitleClick: () -> Unit = {},
     onPlaylistClick: () -> Unit = {},
     onMoreClick: () -> Unit = {},
+    onLiveSubtitlesClick: () -> Unit = {},
+    isLiveSubtitlesVisible: Boolean = false,
+    isLiveSubtitlesOnLeft: Boolean = false,
+    showLiveSubtitlesToggle: Boolean = false,
     dynamicRangeLabelRes: Int? = null,
 ) {
     val firstControlFocusRequester = remember { FocusRequester() }
@@ -128,18 +134,45 @@ fun ControlsTopView(
                     maxLines = 1,
                 )
             }
-            for (action in PlayerTopAction.entries.take(inlineActionCount.coerceAtLeast(0))) {
-                PlayerButton(
-                    onClick = when (action) {
-                        PlayerTopAction.PLAYLIST -> onPlaylistClick
-                        PlayerTopAction.AUDIO -> onAudioClick
-                        PlayerTopAction.SUBTITLE -> onSubtitleClick
-                    },
-                ) {
-                    Icon(
-                        painter = painterResource(action.iconRes),
-                        contentDescription = stringResource(action.labelRes),
-                    )
+            for (
+            action in playerTopActions(showLiveSubtitlesToggle)
+                .take(inlineActionCount.coerceAtLeast(0))
+            ) {
+                if (action == PlayerTopAction.LIVE_SUBTITLES) {
+                    PlayerButton(onClick = onLiveSubtitlesClick) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_live_subtitles),
+                            contentDescription = stringResource(
+                                liveSubtitlesContentDescription(
+                                    isLiveSubtitlesVisible,
+                                    isLiveSubtitlesOnLeft,
+                                ),
+                            ),
+                            modifier = Modifier.scale(
+                                scaleX = if (isLiveSubtitlesOnLeft) -1f else 1f,
+                                scaleY = 1f,
+                            ),
+                            tint = if (isLiveSubtitlesVisible) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                LocalContentColor.current
+                            },
+                        )
+                    }
+                } else {
+                    PlayerButton(
+                        onClick = when (action) {
+                            PlayerTopAction.PLAYLIST -> onPlaylistClick
+                            PlayerTopAction.AUDIO -> onAudioClick
+                            PlayerTopAction.SUBTITLE -> onSubtitleClick
+                            PlayerTopAction.LIVE_SUBTITLES -> onLiveSubtitlesClick
+                        },
+                    ) {
+                        Icon(
+                            painter = painterResource(action.iconRes),
+                            contentDescription = stringResource(action.labelRes),
+                        )
+                    }
                 }
             }
             PlayerButton(onClick = onMoreClick) {
@@ -155,7 +188,7 @@ fun ControlsTopView(
 internal enum class PlayerTopAction(
     @StringRes val labelRes: Int,
     @DrawableRes val iconRes: Int,
-    val overlay: OverlayView,
+    val overlay: OverlayView?,
 ) {
     PLAYLIST(
         R.string.now_playing,
@@ -172,6 +205,25 @@ internal enum class PlayerTopAction(
         R.drawable.ic_subtitle_track,
         OverlayView.SUBTITLE_SELECTOR,
     ),
+    LIVE_SUBTITLES(
+        R.string.live_subtitles,
+        R.drawable.ic_live_subtitles,
+        null,
+    ),
+}
+
+internal fun playerTopActions(showLiveSubtitlesToggle: Boolean): List<PlayerTopAction> =
+    PlayerTopAction.entries.filter {
+        showLiveSubtitlesToggle || it != PlayerTopAction.LIVE_SUBTITLES
+    }
+
+internal fun liveSubtitlesContentDescription(
+    isVisible: Boolean,
+    isOnLeft: Boolean,
+): Int = when {
+    !isVisible -> R.string.show_live_subtitles
+    isOnLeft -> R.string.live_subtitles_on_left
+    else -> R.string.live_subtitles_on_right
 }
 
 private val topControlsInsets: WindowInsets

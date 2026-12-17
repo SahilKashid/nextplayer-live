@@ -68,6 +68,11 @@ internal fun MediaPlayerControls(
     videoZoomAndContentScaleState: VideoZoomAndContentScaleState,
     isPipSupported: Boolean,
     onPictureInPictureClick: () -> Unit,
+    onLiveSubtitlesClick: () -> Unit = {},
+    isLiveSubtitlesVisible: Boolean = false,
+    isLiveSubtitlesOnLeft: Boolean = false,
+    showLiveSubtitlesToggle: Boolean = false,
+    onBeforeRotate: () -> Unit = {},
     modifier: Modifier = Modifier,
     dpadUpDown: Int? = null,
     isInPictureInPicture: Boolean = false,
@@ -233,6 +238,14 @@ internal fun MediaPlayerControls(
                     onPlayInBackgroundClick = { onAction(PlayerAction.PlayInBackground) },
                     onToggleTimeDisplay = { onAction(PlayerAction.ToggleTimeDisplay) },
                     onPictureInPictureClick = onPictureInPictureClick,
+                    onLiveSubtitlesClick = {
+                        overlayView = null
+                        onLiveSubtitlesClick()
+                    },
+                    isLiveSubtitlesVisible = isLiveSubtitlesVisible,
+                    isLiveSubtitlesOnLeft = isLiveSubtitlesOnLeft,
+                    showLiveSubtitlesToggle = showLiveSubtitlesToggle,
+                    onBeforeRotate = onBeforeRotate,
                     middleControlsModifier = Modifier.thenIf(condition = isTv) {
                         focusRequester(focusRequester = middleControlsFocusRequester)
                             .onFocusChanged { isMiddleControlsFocused = it.hasFocus }
@@ -281,6 +294,17 @@ internal fun MediaPlayerControls(
                 onSelectAudioClick = { onAction(PlayerAction.SelectAudio) },
                 onSubtitleOptionEvent = {
                     onAction(PlayerAction.OnSubtitleOptionEvent(event = it))
+                },
+                showOnVideoSubtitles = playerPreferences.showOnVideoSubtitles,
+                onShowOnVideoSubtitlesChange = {
+                    onAction(PlayerAction.SetShowOnVideoSubtitles(show = it))
+                },
+                showLiveSubtitlesToggle = showLiveSubtitlesToggle,
+                isLiveSubtitlesVisible = isLiveSubtitlesVisible,
+                isLiveSubtitlesOnLeft = isLiveSubtitlesOnLeft,
+                onLiveSubtitlesClick = {
+                    overlayView = null
+                    onLiveSubtitlesClick()
                 },
                 onVideoContentScaleChanged =
                     videoZoomAndContentScaleState::onVideoContentScaleChanged,

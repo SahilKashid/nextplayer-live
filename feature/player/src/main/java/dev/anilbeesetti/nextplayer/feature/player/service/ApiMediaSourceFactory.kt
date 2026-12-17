@@ -12,6 +12,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.UnrecognizedInputFormatException
+import androidx.media3.extractor.ExtractorsFactory
 import dev.anilbeesetti.nextplayer.feature.player.extensions.copy
 import dev.anilbeesetti.nextplayer.feature.player.extensions.externalAudio
 import dev.anilbeesetti.nextplayer.feature.player.extensions.ffmpegExtraction
@@ -23,7 +24,12 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtracto
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.SubtitleRenderingMode
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.withFfmpegSubtitles
 
-/** Creates independent sources so headers follow an item, including manifests, segments and subtitles. */
+/**
+ * Creates independent sources so headers follow an item, including manifests, segments and subtitles.
+ *
+ * Incomplete local files use [GrowingAwareExtractorsFactory] (no EOF cue seek, cluster index)
+ * instead of HW+ or FFmpeg subtitle extraction. Settled files keep the stock path.
+ */
 @UnstableApi
 internal class ApiMediaSourceFactory(
     private val context: Context,
@@ -38,7 +44,20 @@ internal class ApiMediaSourceFactory(
             mediaItem.apiHeaders,
         )
         val useEmbeddedStyles = applyEmbeddedStyles()
-        if (mediaItem.usesFfmpegExtractor) {
+        val uri = mediaItem.localConfiguration?.uri
+        val growing = uri != null && GrowingAwareExtractorsFactory.isLikelyGrowing(
+            context,
+            uri,
+        )
+        // Growing files need Media3's Matroska reader with cue-seek disabled and the
+        // cluster index. HW+ (FFmpeg container) and libass subtitle extraction both
+        // assume a settled file.
+        val extractors: ExtractorsFactory = if (growing) {
+            GrowingAwareExtractorsFactory(context)
+        } else {
+            FfmpegSubtitleExtractorsFactory()
+        }
+        if (!growing && mediaItem.usesFfmpegExtractor) {
             return FfmpegMediaSourceFactory(sources).createMediaSource(
                 item = mediaItem,
                 subtitleRenderingMode = if (useEmbeddedStyles) {
@@ -50,14 +69,16 @@ internal class ApiMediaSourceFactory(
         }
         val factory = DefaultMediaSourceFactory(
             context,
-            FfmpegSubtitleExtractorsFactory(),
+            extractors,
         ).setDataSourceFactory(sources)
-        val subtitleFactory = if (useEmbeddedStyles) {
-            factory.withFfmpegSubtitles(sources)
-        } else {
+        val subtitleFactory = if (growing || !useEmbeddedStyles) {
             factory
+        } else {
+            factory.withFfmpegSubtitles(sources)
         }
-        return subtitleFactory.createMediaSource(mediaItem)
+        return subtitleFactory
+            .setLoadErrorHandlingPolicy(GrowingFileLoadErrorHandlingPolicy(context))
+            .createMediaSource(mediaItem)
     }
 }
 

@@ -2,6 +2,14 @@
 
 # Next Player
 
+> **Next Player Live** — this repository is the [Next Player Live](https://github.com/SahilKashid/nextplayer-live) fork
+> (`dev.sahilkashid.nextplayer`), installable beside stock Next Player. See [Releases](https://github.com/SahilKashid/nextplayer-live/releases)
+> for APKs (play-while-download + finished-open / Open-with `content://` through **v1.0.2**; live-subtitles false-unsupported + VTT panel + overlay-with-panel + vertical position in **v1.0.3**; panel persist across pause/lock + no auto-follow while paused in **v1.0.4**; expanding-window progressive cue fill + hardened final-only cue cache in **v1.0.5**; defaults SYSTEM+high-contrast, sidecar all-files discovery/rescan/auto-select + decoded labels in **v1.0.6**; media-change panel snap to playhead cue zone in **v1.0.7**; Previous→previous media item in **v1.0.8**; **v1.0.9** is those Live features on upstream **v0.18.0**; **v1.1.0** is those Live features on upstream **v0.19.0**; **v1.1.1** cycles the landscape live-subtitles panel right, then left, then off, closes that panel from the rotate button, keeps on-video subtitles independent of the panel; **v1.1.2** remembers pinch zoom the same way brightness is remembered; **v1.1.4** fixes live-subtitle cue-match allocation; **v1.2.0** is those Live features on upstream **v0.21.0**; **v1.2.1** drops the Live subtitle vertical-position slider, uses stock drag-to-reposition, and defaults that position to about 20% from the bottom (`subtitleOffsetY = -0.12`, on top of Media3's 0.08 padding); Previous is stock again, but a double-press keeps the current video's place; **v1.3.0** is those Live features on upstream **v0.22.0**, including HW+ for settled files and the adaptive player More menu). To port Live
+> features onto a newer upstream Next Player version, see
+> [`docs/porting-from-upstream.md`](docs/porting-from-upstream.md) and
+> [`scripts/port-from-upstream.sh`](scripts/port-from-upstream.sh).
+
+
 [![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/anilbeesetti/nextplayer.svg?logo=github&label=GitHub&cacheSeconds=3600)](https://github.com/anilbeesetti/nextplayer/releases/latest)
 [![Google Play](https://img.shields.io/endpoint?color=green&logo=google-play&url=https%3A%2F%2Fplay.cuzi.workers.dev%2Fplay%3Fi%3Ddev.anilbeesetti.nextplayer%26l%3DGoogle%2520Play%26m%3Dv%24version)](https://play.google.com/store/apps/details?id=dev.anilbeesetti.nextplayer)
 [![IzzyOnDroid](https://img.shields.io/endpoint?url=https://apt.izzysoft.de/fdroid/api/v1/shield/dev.anilbeesetti.nextplayer)](https://apt.izzysoft.de/fdroid/index/apk/dev.anilbeesetti.nextplayer)

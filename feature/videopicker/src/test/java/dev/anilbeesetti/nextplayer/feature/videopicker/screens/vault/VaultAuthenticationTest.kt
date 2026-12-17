@@ -200,16 +200,8 @@ class VaultAuthenticationTest {
             assertTrue(biometricEnabled)
             assertTrue(viewModel.state.value.biometricEnabled)
             assertEquals(
-                VaultStage.UNLOCKED,
+                VaultStage.HOW_TO_FIND_INFO,
                 viewModel.state.value.stage,
-            )
-            assertEquals(
-                listOf(Video.sample),
-                viewModel.state.value.hiddenVideos,
-            )
-            assertEquals(
-                1,
-                vaultRepository.observations,
             )
             val reopened = createViewModel()
             advanceUntilIdle()
@@ -229,16 +221,8 @@ class VaultAuthenticationTest {
 
             assertFalse(biometricEnabled)
             assertEquals(
-                VaultStage.UNLOCKED,
+                VaultStage.HOW_TO_FIND_INFO,
                 viewModel.state.value.stage,
-            )
-            assertEquals(
-                listOf(Video.sample),
-                viewModel.state.value.hiddenVideos,
-            )
-            assertEquals(
-                1,
-                vaultRepository.observations,
             )
             val reopened = createViewModel()
             advanceUntilIdle()

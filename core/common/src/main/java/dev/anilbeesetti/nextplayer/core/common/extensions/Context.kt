@@ -207,14 +207,18 @@ private fun Context.getDataColumn(
  * @param uri uri of the file
  * @return filename of the file
  */
-fun Context.getFilenameFromUri(uri: Uri): String = if (ContentResolver.SCHEME_FILE.equals(
-        uri.scheme,
-        ignoreCase = true,
-    )
-) {
-    File(uri.toString()).name
-} else {
-    getFilenameFromContentUri(uri = uri) ?: uri.lastPathSegment ?: ""
+fun Context.getFilenameFromUri(uri: Uri): String {
+    val raw = if (ContentResolver.SCHEME_FILE.equals(
+            uri.scheme,
+            ignoreCase = true,
+        )
+    ) {
+        // Use decoded path — File(uri.toString()).name keeps %20 from the encoded URI string.
+        uri.path?.let { File(it).name } ?: uri.lastPathSegment.orEmpty()
+    } else {
+        getFilenameFromContentUri(uri = uri) ?: uri.lastPathSegment.orEmpty()
+    }
+    return decodeUriDisplayName(raw)
 }
 
 /**

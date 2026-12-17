@@ -17,9 +17,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.util.Consumer
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.media3.common.C
@@ -31,7 +35,10 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionResult
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import dev.anilbeesetti.nextplayer.core.common.canRequestAllFilesAccess
+import dev.anilbeesetti.nextplayer.core.common.createManageAllFilesIntent
 import dev.anilbeesetti.nextplayer.core.common.extensions.getFilenameFromContentUri
+import dev.anilbeesetti.nextplayer.core.common.hasAllFilesAccess
 import dev.anilbeesetti.nextplayer.core.common.extensions.getInitialDirectoryUri
 import dev.anilbeesetti.nextplayer.core.common.extensions.getMediaContentUri
 import dev.anilbeesetti.nextplayer.core.common.service.registerForSuspendActivityResult
@@ -40,6 +47,7 @@ import dev.anilbeesetti.nextplayer.core.data.repository.PreferencesRepository
 import dev.anilbeesetti.nextplayer.core.media.services.LocalMediaOperationsService
 import dev.anilbeesetti.nextplayer.core.ui.R as coreUiR
 import dev.anilbeesetti.nextplayer.core.ui.components.RenameDialog
+import dev.anilbeesetti.nextplayer.core.ui.composables.AllFilesAccessDialog
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.extensions.OpenDocumentAtInitialUri
 import dev.anilbeesetti.nextplayer.feature.player.extensions.uriToSubtitleConfiguration
@@ -49,6 +57,7 @@ import dev.anilbeesetti.nextplayer.feature.player.service.PlayerService
 import dev.anilbeesetti.nextplayer.feature.player.service.addAudioTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.addSubtitleTrack
 import dev.anilbeesetti.nextplayer.feature.player.service.decoderServiceState
+import dev.anilbeesetti.nextplayer.feature.player.service.refreshLocalSubtitles
 import dev.anilbeesetti.nextplayer.feature.player.service.retainPlaybackUriPermissions
 import dev.anilbeesetti.nextplayer.feature.player.service.setAudioDecoderMode
 import dev.anilbeesetti.nextplayer.feature.player.service.setHdrEnabled
@@ -249,10 +258,35 @@ class PlayerActivity : ComponentActivity() {
             if (!playerApi.launchInBackground) {
                 val preferences by preferencesRepository.applicationPreferences
                     .collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                var hasAllFilesAccess by remember { mutableStateOf(context.hasAllFilesAccess()) }
+                var allFilesPromptDismissed by rememberSaveable { mutableStateOf(false) }
+                LifecycleResumeEffect(Unit) {
+                    val granted = context.hasAllFilesAccess()
+                    if (granted && !hasAllFilesAccess) {
+                        player?.refreshLocalSubtitles()
+                    }
+                    hasAllFilesAccess = granted
+                    onPauseOrDispose {}
+                }
                 NextPlayerTheme(
                     darkTheme = true,
                     dynamicColor = preferences.useDynamicColors,
                 ) {
+                    if (!hasAllFilesAccess &&
+                        !allFilesPromptDismissed &&
+                        context.canRequestAllFilesAccess()
+                    ) {
+                        AllFilesAccessDialog(
+                            onConfirm = {
+                                context.createManageAllFilesIntent()?.let { intent ->
+                                    runCatching { context.startActivity(intent) }
+                                        .onFailure { allFilesPromptDismissed = true }
+                                } ?: run { allFilesPromptDismissed = true }
+                            },
+                            onDismiss = { allFilesPromptDismissed = true },
+                        )
+                    }
                     MediaPlayerScreen(
                         viewModel = viewModel,
                         player = player,

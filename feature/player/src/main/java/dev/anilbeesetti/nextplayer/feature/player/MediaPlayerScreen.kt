@@ -1,5 +1,6 @@
 package dev.anilbeesetti.nextplayer.feature.player
 
+import android.content.res.Configuration
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -24,6 +26,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import dev.anilbeesetti.nextplayer.core.common.extensions.isTelevision
 import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.core.ui.theme.NextPlayerTheme
 import dev.anilbeesetti.nextplayer.feature.player.model.playbackDynamicRangeLabel
@@ -34,13 +37,17 @@ import dev.anilbeesetti.nextplayer.feature.player.state.rememberControlsVisibili
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberCuesState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberDisplayHdrTypes
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberErrorState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberLiveSubtitlesState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberPictureInPictureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSeekGestureState
+import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitleOptionsState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberSubtitlePositionState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberTapGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVideoZoomAndContentScaleState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeAndBrightnessGestureState
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberVolumeState
+import dev.anilbeesetti.nextplayer.feature.player.ui.LiveSubtitlesPanel
+import dev.anilbeesetti.nextplayer.feature.player.ui.LiveSubtitlesSplit
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerErrorDialogs
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerGestures
 import dev.anilbeesetti.nextplayer.feature.player.ui.PlayerVerticalGestureIndicators
@@ -130,6 +137,7 @@ internal fun MediaPlayerContent(
         enablePanGesture = playerPreferences.enablePanGesture,
         onEvent = { onAction(PlayerAction.OnVideoZoomEvent(event = it)) },
     )
+    videoZoomAndContentScaleState.useRememberedZoom = playerPreferences.rememberPlayerZoom
     val brightnessState = if (!isPreview) rememberBrightnessState() else null
     val volumeAndBrightnessGestureState = if (volumeState != null && brightnessState != null) {
         rememberVolumeAndBrightnessGestureState(
@@ -189,87 +197,143 @@ internal fun MediaPlayerContent(
             }
         }
     }
-
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (pictureInPictureState != null) {
-            PlayerContentFrame(
-                player = player,
-                pictureInPictureState = pictureInPictureState,
-                videoZoomAndContentScaleState = videoZoomAndContentScaleState,
-                videoVisible = api?.videoVisible ?: true,
-                displayAspectRatio = api?.displayAspectRatio,
-                cuesState = cuesState,
-                subtitlePositionState = subtitlePositionState,
-                subtitleConfiguration = SubtitleConfiguration(
-                    useSystemCaptionStyle = playerPreferences.useSystemCaptionStyle,
-                    showBackground = playerPreferences.subtitleBackground,
-                    font = playerPreferences.subtitleFont,
-                    textSize = playerPreferences.subtitleTextSize,
-                    textBold = playerPreferences.subtitleTextBold,
-                    applyEmbeddedStyles = playerPreferences.applyEmbeddedStyles,
-                    useMaterialYouControls = playerPreferences.useMaterialYouControls,
-                    controlsVisible = controlsVisibilityState.controlsVisible &&
-                        !controlsVisibilityState.controlsLocked,
-                ),
-            )
-            if (volumeAndBrightnessGestureState != null) {
-                PlayerGestures(
-                    controlsVisibilityState = controlsVisibilityState,
-                    tapGestureState = tapGestureState,
-                    pictureInPictureState = pictureInPictureState,
-                    seekGestureState = seekGestureState,
-                    videoZoomAndContentScaleState = videoZoomAndContentScaleState,
-                    volumeAndBrightnessGestureState = volumeAndBrightnessGestureState,
-                    subtitlePositionState = subtitlePositionState,
-                    hasSubtitles = cuesState.currentCues?.cues?.isNotEmpty() == true,
-                    canRepositionSubtitles = cuesState.canReposition,
-                )
-            }
-        }
-        MediaPlayerControls(
-            player = player,
-            state = state,
-            onAction = onAction,
-            controlsVisibilityState = controlsVisibilityState,
-            tapGestureState = tapGestureState,
-            seekGestureState = seekGestureState,
-            videoZoomAndContentScaleState = videoZoomAndContentScaleState,
-            dpadUpDown = api?.dpadUpDown,
-            dynamicRangeLabelRes = dynamicRangeLabelRes,
-            onHdrEnabledChange = if (canToggleHdr) {
-                { enabled -> onAction(PlayerAction.SetHdrEnabled(enabled)) }
-            } else {
-                null
-            },
-            isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
-            isPipSupported = pictureInPictureState?.isPipSupported == true,
-            onPictureInPictureClick = {
-                pictureInPictureState?.let {
-                    if (!it.hasPipPermission) {
-                        Toast.makeText(
-                            context,
-                            R.string.enable_pip_from_settings,
-                            Toast.LENGTH_SHORT,
-                        ).show()
-                        it.openPictureInPictureSettings()
-                    } else {
-                        it.enterPictureInPictureMode()
-                    }
-                }
-            },
-        )
-        if (volumeAndBrightnessGestureState != null && volumeState != null &&
-            brightnessState != null
-        ) {
-            PlayerVerticalGestureIndicators(
-                activeGesture = volumeAndBrightnessGestureState.activeGesture,
-                volumePercentage = volumeState.volumePercentage,
-                maxVolumePercentage = volumeState.maxVolumePercentage,
-                brightnessPercentage = brightnessState.brightnessPercentage,
-                useMaterialYouControls = playerPreferences.useMaterialYouControls,
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
+        if (playerPreferences.rememberPlayerZoom) {
+            videoZoomAndContentScaleState.restoreRememberedZoom(
+                zoom = playerPreferences.playerZoom,
+                panX = playerPreferences.playerZoomPanX,
+                panY = playerPreferences.playerZoomPanY,
             )
         }
     }
+
+    val isTv = remember { context.isTelevision }
+    val isLandscape = LocalConfiguration.current.orientation != Configuration.ORIENTATION_PORTRAIT
+    val subtitleOptionsState = rememberSubtitleOptionsState(
+        player = player,
+        onEvent = { onAction(PlayerAction.OnSubtitleOptionEvent(event = it)) },
+    )
+    val liveSubtitlesState = rememberLiveSubtitlesState(
+        player = player,
+        subtitleDelayMs = subtitleOptionsState.delayMilliseconds,
+        subtitleSpeed = subtitleOptionsState.speedMultiplier,
+        initialPanelVisible = playerPreferences.liveSubtitlesPanelOpen,
+        initialPanelOnLeft = playerPreferences.liveSubtitlesPanelOnLeft,
+        onPanelPlacementChanged = { open, onLeft ->
+            onAction(
+                PlayerAction.SetLiveSubtitlesPanelOpen(
+                    open = open,
+                    onLeft = onLeft,
+                ),
+            )
+        },
+    )
+    // Hide only via this predicate when not landscape — keep isPanelVisible so
+    // returning to landscape (or after lock/recreate) restores an open panel.
+    val showLiveSubtitlesPanel = liveSubtitlesState.isPanelVisible && isLandscape && !isTv
+    val showLiveSubtitlesOnLeft = showLiveSubtitlesPanel && liveSubtitlesState.isPanelOnLeft
+
+    LiveSubtitlesSplit(
+        panelVisible = showLiveSubtitlesPanel,
+        panelOnLeft = showLiveSubtitlesOnLeft,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black),
+        panel = {
+            LiveSubtitlesPanel(state = liveSubtitlesState)
+        },
+        player = {
+            Box(Modifier.fillMaxSize()) {
+                if (pictureInPictureState != null) {
+                    PlayerContentFrame(
+                        player = player,
+                        pictureInPictureState = pictureInPictureState,
+                        videoZoomAndContentScaleState = videoZoomAndContentScaleState,
+                        videoVisible = api?.videoVisible ?: true,
+                        displayAspectRatio = api?.displayAspectRatio,
+                        cuesState = cuesState,
+                        subtitlePositionState = subtitlePositionState,
+                        subtitleConfiguration = SubtitleConfiguration(
+                            useSystemCaptionStyle = playerPreferences.useSystemCaptionStyle,
+                            showBackground = playerPreferences.subtitleBackground,
+                            font = playerPreferences.subtitleFont,
+                            textSize = playerPreferences.subtitleTextSize,
+                            textBold = playerPreferences.subtitleTextBold,
+                            applyEmbeddedStyles = playerPreferences.applyEmbeddedStyles,
+                            useMaterialYouControls = playerPreferences.useMaterialYouControls,
+                            controlsVisible = controlsVisibilityState.controlsVisible &&
+                                !controlsVisibilityState.controlsLocked,
+                        ),
+                        showOverlaySubtitles = playerPreferences.shouldShowOnVideoSubtitles(),
+                    )
+                    if (volumeAndBrightnessGestureState != null) {
+                        PlayerGestures(
+                            controlsVisibilityState = controlsVisibilityState,
+                            tapGestureState = tapGestureState,
+                            pictureInPictureState = pictureInPictureState,
+                            seekGestureState = seekGestureState,
+                            videoZoomAndContentScaleState = videoZoomAndContentScaleState,
+                            volumeAndBrightnessGestureState = volumeAndBrightnessGestureState,
+                            subtitlePositionState = subtitlePositionState,
+                            hasSubtitles = cuesState.currentCues?.cues?.isNotEmpty() == true,
+                            canRepositionSubtitles = cuesState.canReposition,
+                        )
+                    }
+                }
+                MediaPlayerControls(
+                    player = player,
+                    state = state,
+                    onAction = onAction,
+                    controlsVisibilityState = controlsVisibilityState,
+                    tapGestureState = tapGestureState,
+                    seekGestureState = seekGestureState,
+                    videoZoomAndContentScaleState = videoZoomAndContentScaleState,
+                    dpadUpDown = api?.dpadUpDown,
+                    dynamicRangeLabelRes = dynamicRangeLabelRes,
+                    onHdrEnabledChange = if (canToggleHdr) {
+                        { enabled -> onAction(PlayerAction.SetHdrEnabled(enabled)) }
+                    } else {
+                        null
+                    },
+                    isInPictureInPicture = pictureInPictureState?.isInPictureInPictureMode == true,
+                    isPipSupported = pictureInPictureState?.isPipSupported == true,
+                    onPictureInPictureClick = {
+                        pictureInPictureState?.let {
+                            if (!it.hasPipPermission) {
+                                Toast.makeText(
+                                    context,
+                                    R.string.enable_pip_from_settings,
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                                it.openPictureInPictureSettings()
+                            } else {
+                                it.enterPictureInPictureMode()
+                            }
+                        }
+                    },
+                    onLiveSubtitlesClick = {
+                        liveSubtitlesState.cyclePanel()
+                        controlsVisibilityState.showControls()
+                    },
+                    isLiveSubtitlesVisible = showLiveSubtitlesPanel,
+                    isLiveSubtitlesOnLeft = showLiveSubtitlesOnLeft,
+                    showLiveSubtitlesToggle = isLandscape && !isTv,
+                    onBeforeRotate = { liveSubtitlesState.closePanel() },
+                )
+                if (volumeAndBrightnessGestureState != null && volumeState != null &&
+                    brightnessState != null
+                ) {
+                    PlayerVerticalGestureIndicators(
+                        activeGesture = volumeAndBrightnessGestureState.activeGesture,
+                        volumePercentage = volumeState.volumePercentage,
+                        maxVolumePercentage = volumeState.maxVolumePercentage,
+                        brightnessPercentage = brightnessState.brightnessPercentage,
+                        useMaterialYouControls = playerPreferences.useMaterialYouControls,
+                    )
+                }
+            }
+        },
+    )
 
     if (api?.suppressErrorMessage != true) {
         PlayerErrorDialogs(

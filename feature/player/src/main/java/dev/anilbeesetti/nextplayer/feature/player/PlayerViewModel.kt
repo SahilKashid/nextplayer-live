@@ -97,6 +97,13 @@ class PlayerViewModel(
             is PlayerAction.OnVideoZoomEvent -> onVideoZoomEvent(action.event)
 
             is PlayerAction.OnSubtitleOptionEvent -> onSubtitleOptionEvent(action.event)
+
+            is PlayerAction.SetLiveSubtitlesPanelOpen -> setLiveSubtitlesPanelOpen(
+                action.open,
+                action.onLeft,
+            )
+
+            is PlayerAction.SetShowOnVideoSubtitles -> setShowOnVideoSubtitles(action.show)
         }
     }
 
@@ -114,6 +121,35 @@ class PlayerViewModel(
                 uri = uri,
                 zoom = zoom,
             )
+        }
+    }
+
+    private fun setLiveSubtitlesPanelOpen(open: Boolean, onLeft: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(
+                    liveSubtitlesPanelOpen = open,
+                    liveSubtitlesPanelOnLeft = onLeft,
+                )
+            }
+        }
+    }
+
+    private fun setShowOnVideoSubtitles(show: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences { it.copy(showOnVideoSubtitles = show) }
+        }
+    }
+
+    private fun updateRememberedZoom(zoom: Float, panX: Float, panY: Float) {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(
+                    playerZoom = zoom,
+                    playerZoomPanX = panX,
+                    playerZoomPanY = panY,
+                )
+            }
         }
     }
 
@@ -162,6 +198,13 @@ class PlayerViewModel(
                     event.mediaItem.mediaId,
                     event.zoom,
                 )
+                if (state.value.playerPreferences.rememberPlayerZoom) {
+                    updateRememberedZoom(
+                        event.zoom,
+                        event.panX,
+                        event.panY,
+                    )
+                }
             }
         }
     }
@@ -230,4 +273,7 @@ sealed interface PlayerAction {
     data object ToggleTimeDisplay : PlayerAction
     data class OnVideoZoomEvent(val event: VideoZoomEvent) : PlayerAction
     data class OnSubtitleOptionEvent(val event: SubtitleOptionsEvent) : PlayerAction
+    data class SetLiveSubtitlesPanelOpen(val open: Boolean, val onLeft: Boolean = false) :
+        PlayerAction
+    data class SetShowOnVideoSubtitles(val show: Boolean) : PlayerAction
 }

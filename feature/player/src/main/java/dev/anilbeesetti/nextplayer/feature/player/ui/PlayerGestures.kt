@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
 import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -68,6 +69,17 @@ fun PlayerGestures(
 
     val layoutDirection = LocalLayoutDirection.current
     BoxWithConstraints {
+        val playerAreaWidth = constraints.maxWidth
+        val playerAreaHeight = constraints.maxHeight
+        LaunchedEffect(
+            playerAreaWidth,
+            playerAreaHeight,
+        ) {
+            videoZoomAndContentScaleState.onPlayerAreaConstraints(
+                playerAreaWidth,
+                playerAreaHeight,
+            )
+        }
         Box(
             modifier = modifier
                 .fillMaxSize()

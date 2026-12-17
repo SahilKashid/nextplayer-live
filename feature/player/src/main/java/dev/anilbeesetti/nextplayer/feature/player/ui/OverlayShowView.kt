@@ -35,6 +35,12 @@ internal fun BoxScope.OverlayShowView(
     onSelectAudioClick: () -> Unit,
     onSubtitleOptionEvent: (SubtitleOptionsEvent) -> Unit,
     onVideoContentScaleChanged: (VideoContentScale) -> Unit,
+    showOnVideoSubtitles: Boolean = true,
+    onShowOnVideoSubtitlesChange: (Boolean) -> Unit = {},
+    showLiveSubtitlesToggle: Boolean = false,
+    isLiveSubtitlesVisible: Boolean = false,
+    isLiveSubtitlesOnLeft: Boolean = false,
+    onLiveSubtitlesClick: () -> Unit = {},
     hdrEnabled: Boolean = false,
     hdrSwitchInProgress: Boolean = false,
     onHdrEnabledChange: ((Boolean) -> Unit)? = null,
@@ -69,6 +75,8 @@ internal fun BoxScope.OverlayShowView(
     SubtitleSelectorView(
         show = overlayView == OverlayView.SUBTITLE_SELECTOR,
         player = player,
+        showOnVideoSubtitles = showOnVideoSubtitles,
+        onShowOnVideoSubtitlesChange = onShowOnVideoSubtitlesChange,
         onSelectSubtitleClick = onSelectSubtitleClick,
         onEvent = onSubtitleOptionEvent,
         onDismiss = onDismiss,
@@ -109,6 +117,10 @@ internal fun BoxScope.OverlayShowView(
         hdrEnabled = hdrEnabled,
         hdrSwitchInProgress = hdrSwitchInProgress,
         onHdrEnabledChange = onHdrEnabledChange,
+        showLiveSubtitlesToggle = showLiveSubtitlesToggle,
+        isLiveSubtitlesVisible = isLiveSubtitlesVisible,
+        isLiveSubtitlesOnLeft = isLiveSubtitlesOnLeft,
+        onLiveSubtitlesClick = onLiveSubtitlesClick,
     )
 
     ChaptersView(

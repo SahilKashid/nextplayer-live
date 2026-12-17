@@ -82,6 +82,7 @@ fun ControlsBottomView(
     onPictureInPictureClick: () -> Unit,
     onPlaybackSpeedClick: () -> Unit,
     onPlayInBackgroundClick: () -> Unit,
+    onBeforeRotate: () -> Unit = {},
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit,
 ) {
@@ -209,7 +210,7 @@ fun ControlsBottomView(
                         )
 
                         if (!isTv) {
-                            RotateButton()
+                            RotateButton(onBeforeRotate = onBeforeRotate)
                         }
                     }
                 }
@@ -268,7 +269,10 @@ fun ControlsBottomView(
                         onClick = onPlaybackSpeedClick,
                         useBottomRowStyle = true,
                     )
-                    RotateButton(useBottomRowStyle = true)
+                    RotateButton(
+                        useBottomRowStyle = true,
+                        onBeforeRotate = onBeforeRotate,
+                    )
                 }
             }
         }

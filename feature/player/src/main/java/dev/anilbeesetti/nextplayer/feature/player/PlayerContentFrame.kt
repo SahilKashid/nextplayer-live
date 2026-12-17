@@ -44,6 +44,7 @@ fun PlayerContentFrame(
     subtitlePositionState: SubtitlePositionState,
     videoVisible: Boolean = true,
     displayAspectRatio: Float? = null,
+    showOverlaySubtitles: Boolean = true,
 ) {
     val presentationState = rememberPresentationState(player = player)
     val isInPictureInPictureMode = pictureInPictureState.isInPictureInPictureMode
@@ -107,13 +108,15 @@ fun PlayerContentFrame(
                     .background(Color.Black.copy(alpha = 0.3f)),
             )
         }
-        SubtitleView(
-            bitmapModifier = videoModifier,
-            cuesState = cuesState,
-            positionState = subtitlePositionState,
-            isInPictureInPictureMode = isInPictureInPictureMode,
-            configuration = subtitleConfiguration,
-        )
+        if (showOverlaySubtitles) {
+            SubtitleView(
+                bitmapModifier = videoModifier,
+                cuesState = cuesState,
+                positionState = subtitlePositionState,
+                isInPictureInPictureMode = isInPictureInPictureMode,
+                configuration = subtitleConfiguration,
+            )
+        }
 
         if (videoVisible && presentationState.coverSurface) {
             ShutterView()

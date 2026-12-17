@@ -12,12 +12,19 @@ import dev.anilbeesetti.nextplayer.core.ui.R
 import dev.anilbeesetti.nextplayer.feature.player.state.rememberRotationState
 
 @Composable
-fun RotateButton(modifier: Modifier = Modifier, useBottomRowStyle: Boolean = false) {
+fun RotateButton(
+    modifier: Modifier = Modifier,
+    useBottomRowStyle: Boolean = false,
+    onBeforeRotate: () -> Unit = {},
+) {
     val rotationState = rememberRotationState()
     PlayerButton(
         modifier = modifier,
         enabled = rotationState != null,
-        onClick = { rotationState?.rotate() },
+        onClick = {
+            onBeforeRotate()
+            rotationState?.rotate()
+        },
         containerColor = if (useBottomRowStyle) Color.Transparent else PlayerButtonBlackAlpha,
     ) {
         Icon(

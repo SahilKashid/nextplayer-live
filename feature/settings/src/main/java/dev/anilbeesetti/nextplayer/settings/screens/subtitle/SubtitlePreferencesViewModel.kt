@@ -60,13 +60,14 @@ class SubtitlePreferencesViewModel(
             is SubtitlePreferencesUiEvent.ToggleSubtitleBackground -> toggleSubtitleBackground()
 
             is SubtitlePreferencesUiEvent.ToggleApplyEmbeddedStyles -> toggleApplyEmbeddedStyles()
-
             is SubtitlePreferencesUiEvent.UpdateSubtitleEncoding -> updateSubtitleEncoding(
                 action.value,
             )
 
             is SubtitlePreferencesUiEvent.ToggleUseSystemCaptionStyle ->
                 toggleUseSystemCaptionStyle()
+
+            is SubtitlePreferencesUiEvent.ToggleShowOnVideoSubtitles -> toggleShowOnVideoSubtitles()
 
             is SubtitlePreferencesUiEvent.ResetSubtitlePosition -> resetSubtitlePosition()
         }
@@ -139,6 +140,14 @@ class SubtitlePreferencesViewModel(
             }
         }
     }
+
+    private fun toggleShowOnVideoSubtitles() {
+        viewModelScope.launch {
+            preferencesRepository.updatePlayerPreferences {
+                it.copy(showOnVideoSubtitles = !it.showOnVideoSubtitles)
+            }
+        }
+    }
 }
 
 @Stable
@@ -165,5 +174,6 @@ sealed interface SubtitlePreferencesUiEvent {
     data object ToggleApplyEmbeddedStyles : SubtitlePreferencesUiEvent
     data class UpdateSubtitleEncoding(val value: String) : SubtitlePreferencesUiEvent
     data object ToggleUseSystemCaptionStyle : SubtitlePreferencesUiEvent
+    data object ToggleShowOnVideoSubtitles : SubtitlePreferencesUiEvent
     data object ResetSubtitlePosition : SubtitlePreferencesUiEvent
 }
